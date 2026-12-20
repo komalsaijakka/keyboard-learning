@@ -19,6 +19,7 @@ INSTALLED_APPS = [
     "rest_framework", "corsheaders", "apps.accounts",
     "apps.typing_sessions",
     "apps.curriculum",
+    "games",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

@@ -184,3 +184,44 @@ export async function saveTypingSession(input: TypingSessionInput) {
     body: JSON.stringify(input),
   }, true);
 }
+
+export interface GameResult {
+  id: string;
+  game_type: "word_rush" | "accuracy" | "time_attack";
+  player_name: string;
+  score: number;
+  wpm: number;
+  accuracy: number;
+  duration_seconds: number;
+  played_at: string;
+}
+
+export async function saveGameResult(
+  result: Omit<GameResult, "id" | "played_at" | "player_name">
+): Promise<GameResult> {
+  return apiRequest("/games/results/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(result),
+  }, true);
+}
+
+export async function getGameResults(): Promise<GameResult[]> {
+  return apiRequest("/games/results/", {}, true);
+}
+
+export async function getGameLeaderboard(
+  gameType?: string
+): Promise<GameResult[]> {
+  const query = gameType
+    ? `?game_type=${encodeURIComponent(gameType)}`
+    : "";
+
+  return apiRequest(
+    `/games/leaderboard/${query}`,
+    {},
+    true
+  );
+}

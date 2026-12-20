@@ -6,6 +6,12 @@ import LearnPage from "./features/learning/LearnPage";
 import AchievementsPage from "./features/achievements/AchievementsPage";
 import SettingsPage from "./features/settings/SettingsPage";
 import ProfilePage from "./features/profile/ProfilePage";
+import WordRush from "./features/games/WordRush";
+import AccuracyChallenge from "./features/games/AccuracyChallenge";
+import TimeAttack from "./features/games/TimeAttack";
+import GameHistory from "./features/games/GameHistory";
+import GameStats from "./features/games/GameStats";
+import GameLeaderboard from "./features/games/GameLeaderboard";
 import { User } from "lucide-react";
 import {
   getProfile,
@@ -49,6 +55,9 @@ const nav = [
 ];
 export default function App(){
  const [active,setActive]=useState("Overview"),[dark,setDark]=useState(false),[profile,setProfile]=useState<UserProfile|null>(null),[checking,setChecking]=useState(true);
+ const [game, setGame] = useState<
+    "word" | "accuracy" | "time" | "history" | "stats" | "leaderboard"
+  >("word");
  const [summary, setSummary] = useState<TypingSummary | null>(null);
  const [summaryLoading, setSummaryLoading] = useState(false);
  const [summaryError, setSummaryError] = useState("");
@@ -165,6 +174,37 @@ export default function App(){
     onBack={() => setActive("Overview")}
     onProfileUpdate={setProfile}
   />
+) : active === "Games" ? (
+  <div>
+    <div className="games-selector">
+      <button onClick={() => setGame("word")}>Word Rush</button>
+      <button onClick={() => setGame("accuracy")}>Accuracy Challenge</button>
+      <button onClick={() => setGame("time")}>Time Attack</button>
+      <button onClick={() => setGame("stats")}>
+        Game Statistics
+      </button>
+      <button onClick={() => setGame("leaderboard")}>
+        Leaderboard
+      </button>
+      <button onClick={() => setGame("history")}>
+        Game History
+      </button>
+    </div>
+
+    {game === "word" ? (
+      <WordRush />
+    ) : game === "accuracy" ? (
+      <AccuracyChallenge />
+    ) : game === "time" ? (
+      <TimeAttack />
+    ) : game === "history" ? (
+      <GameHistory />
+    ) : game === "stats" ? (
+      <GameStats />
+    ) : (
+      <GameLeaderboard />
+    )}
+  </div>
 ) : (
   <div className="content">
     <div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR LEARNING SPACE</div><h1>{active==="Overview"?`Welcome back, ${profile.display_name||profile.username}.`:active}</h1><p className="subheading">Build a better rhythm, one keystroke at a time.</p></div><div className="date-pill">{new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(new Date()).toUpperCase()}</div></div>
