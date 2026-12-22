@@ -168,6 +168,13 @@ export function logout() {
   tokenStore.clear();
 }
 
+export type KeyPerformanceInput = {
+  key: string;
+  total_attempts: number;
+  correct_attempts: number;
+  errors: number;
+};
+
 export type TypingSessionInput = {
   duration_seconds: number;
   gross_wpm: number;
@@ -176,9 +183,12 @@ export type TypingSessionInput = {
   errors: number;
   correct_chars: number;
   total_chars: number;
+  key_performance?: KeyPerformanceInput[];
 };
 
-export async function saveTypingSession(input: TypingSessionInput) {
+export async function saveTypingSession(
+  input: TypingSessionInput
+): Promise<{ id: string }> {
   return apiRequest("/typing/sessions/", {
     method: "POST",
     body: JSON.stringify(input),
@@ -221,6 +231,48 @@ export async function getGameLeaderboard(
 
   return apiRequest(
     `/games/leaderboard/${query}`,
+    {},
+    true
+  );
+}
+
+export interface TypingPrediction {
+  predicted_wpm: number | null;
+  status: string;
+  message: string;
+}
+
+export async function getTypingPrediction(): Promise<TypingPrediction> {
+  return apiRequest("/ai/typing-prediction/", {}, true);
+}
+
+export interface TypingPerformanceReview {
+  session_id: string;
+  net_wpm: number;
+  accuracy: number;
+  errors: number;
+  feedback: string;
+  speed_feedback: string;
+  detailed_analysis?: {
+    total_sessions: number;
+    weak_keys: {
+      key: string;
+      attempts: number;
+      errors: number;
+      error_rate: number;
+    }[];
+    recommendations: string[];
+  };
+}
+
+export async function getTypingPerformanceReview(
+  sessionId: string,
+  detailed = false
+): Promise<TypingPerformanceReview> {
+  const query = detailed ? "?detailed=true" : "";
+
+  return apiRequest(
+    `/ai/performance-review/${sessionId}/${query}`,
     {},
     true
   );

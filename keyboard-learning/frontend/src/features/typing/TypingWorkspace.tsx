@@ -1,7 +1,49 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ClipboardEvent, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, Clock3, Keyboard, RotateCcw, Target, Zap } from "lucide-react";
 import { calculateMetrics, getFinger, type KeystrokeRecord, type TypingMetrics } from "./typingEngine";
-import { saveTypingSession } from "../../services/auth";
+import {
+  saveTypingSession,
+  getTypingPerformanceReview,
+  type TypingPerformanceReview,
+} from "../../services/auth";
+
+type KeyStat = {
+  key: string;
+  total_attempts: number;
+  correct_attempts: number;
+  errors: number;
+};
+
+function buildKeyPerformance(
+  events: KeystrokeRecord[]
+): KeyStat[] {
+  const stats = new Map<string, KeyStat>();
+
+  events.forEach((event) => {
+    const key = event.expected.toUpperCase();
+
+    if (!/^[A-Z]$/.test(key)) return;
+
+    const current = stats.get(key) ?? {
+      key,
+      total_attempts: 0,
+      correct_attempts: 0,
+      errors: 0,
+    };
+
+    current.total_attempts += 1;
+
+    if (event.correct) {
+      current.correct_attempts += 1;
+    } else {
+      current.errors += 1;
+    }
+
+    stats.set(key, current);
+  });
+
+  return Array.from(stats.values());
+}
 
 const PASSAGE = "Good typing is built through patience and steady practice. Keep your fingers relaxed, return to the home row, and let accuracy guide your rhythm. Small improvements made each day become lasting skills.";
 const DURATIONS = [{label:"15 sec",seconds:15},{label:"30 sec",seconds:30},{label:"1 min",seconds:60},{label:"5 min",seconds:300},{label:"10 min",seconds:600}];
@@ -20,6 +62,11 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
   const [saving, setSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [aiReview, setAiReview] = useState<TypingPerformanceReview | null>(null);
+  const [reviewLoading, setReviewLoading] = useState(false);
+  const [reviewError, setReviewError] = useState("");
+  const [detailedReview, setDetailedReview] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const typedRef = useRef("");
   const startRef = useRef<number|null>(null);
@@ -29,14 +76,32 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
   const rows = useMemo(()=>ROWS.map(r=>r.split("")),[]);
   const next = PASSAGE[typed.length] ?? "";
 
-  const reset = useCallback((d=duration)=>{
-    typedRef.current=""; eventsRef.current=[]; startRef.current=null; lastKeyRef.current=null; runningRef.current=false;
-    setTyped(""); setRunning(false); setCompleted(false); setReport(null); setLastKey("") ;
+  const reset = useCallback((d = duration) => {
+    typedRef.current = "";
+    eventsRef.current = [];
+    startRef.current = null;
+    lastKeyRef.current = null;
+    runningRef.current = false;
+
+    setTyped("");
+    setRunning(false);
+    setCompleted(false);
+    setReport(null);
+    setLastKey("");
+
     setSaving(false);
     setSaveSuccess(false);
     setSaveError("");
-    setMetrics(calculateMetrics(PASSAGE,"",0,d));
-  },[duration]);
+
+    // Clear previous AI review
+    setSessionId(null);
+    setAiReview(null);
+    setReviewLoading(false);
+    setReviewError("");
+    setDetailedReview(false);
+
+    setMetrics(calculateMetrics(PASSAGE, "", 0, d));
+  }, [duration]);
 
   const finish = useCallback(() => {
     if (!runningRef.current) return;
@@ -72,9 +137,28 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
       errors: final.errors,
       correct_chars: final.correctCharacters,
       total_chars: final.totalCharacters,
+      key_performance: buildKeyPerformance(eventsRef.current),
     })
-      .then(() => {
+     .then(async (savedSession: { id: string }) => {
         setSaveSuccess(true);
+        setSessionId(savedSession.id);
+        setReviewLoading(true);
+        setReviewError("");
+
+        try {
+          const review = await getTypingPerformanceReview(
+            savedSession.id
+          );
+          setAiReview(review);
+        } catch (error: unknown) {
+          setReviewError(
+            error instanceof Error
+              ? error.message
+              : "Could not generate your AI review."
+          );
+        } finally {
+          setReviewLoading(false);
+        }
       })
       .catch((error: unknown) => {
         setSaveError(
@@ -156,7 +240,102 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
             {saving && "Saving your typing session..."}
             {saveSuccess && "Your typing session was saved successfully!"}
             {saveError && `Session could not be saved: ${saveError}`}
-          </p><button
+          </p>
+          {reviewLoading && (
+  <div className="ai-review">
+    <h3>AI Performance Review</h3>
+    <p>Analyzing your typing performance...</p>
+  </div>
+)}
+
+{reviewError && (
+  <div className="ai-review">
+    <p>{reviewError}</p>
+  </div>
+)}
+
+{aiReview && (
+  <div className="ai-review">
+    <h3>AI Performance Review</h3>
+
+    <p>{aiReview.feedback}</p>
+    <p>{aiReview.speed_feedback}</p>
+
+    <div className="ai-review-stats">
+      <span>Speed: {aiReview.net_wpm} WPM</span>
+      <span>Accuracy: {aiReview.accuracy}%</span>
+      <span>Errors: {aiReview.errors}</span>
+    </div>
+  </div>
+)}
+{aiReview && !detailedReview && (
+  <button
+    className="typing-start"
+    disabled={reviewLoading}
+    onClick={async () => {
+      if (!sessionId) return;
+
+      setReviewLoading(true);
+      setReviewError("");
+
+      try {
+        const review = await getTypingPerformanceReview(
+          sessionId,
+          true
+        );
+
+        setAiReview(review);
+        setDetailedReview(true);
+      } catch (error: unknown) {
+        setReviewError(
+          error instanceof Error
+            ? error.message
+            : "Could not load detailed analysis."
+        );
+      } finally {
+        setReviewLoading(false);
+      }
+    }}
+  >
+    {reviewLoading ? "Analyzing..." : "Analyze My Performance"}
+  </button>
+)}
+
+{aiReview?.detailed_analysis && (
+  <div className="ai-review">
+    <h3>Your Detailed Analysis</h3>
+
+    <p>Sessions analyzed: {aiReview.detailed_analysis.total_sessions}</p>
+
+    <h4>Keys that need more practice</h4>
+
+    {aiReview.detailed_analysis.weak_keys.length === 0 ? (
+      <p>No consistent weak keys identified yet. Keep practicing!</p>
+    ) : (
+      <ul>
+        {aiReview.detailed_analysis.weak_keys.map((item) => (
+          <li key={item.key}>
+            <strong>{item.key}</strong>: {item.errors} errors
+            out of {item.attempts} attempts
+            ({item.error_rate}% error rate)
+          </li>
+        ))}
+      </ul>
+    )}
+
+    <h4>Personalized recommendations</h4>
+
+    <ul>
+      {aiReview.detailed_analysis.recommendations.map(
+        (recommendation, index) => (
+          <li key={index}>{recommendation}</li>
+        )
+      )}
+    </ul>
+  </div>
+)}
+
+          <button
                 className="typing-start"
                 onClick={() => reset()}
                 disabled={saving}

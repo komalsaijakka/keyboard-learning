@@ -33,3 +33,25 @@ class TypingSession(models.Model):
             f"{self.net_wpm} WPM - "
             f"{self.created_at}"
         )
+
+class KeyPerformance(models.Model):
+    session = models.ForeignKey(
+        TypingSession,
+        on_delete=models.CASCADE,
+        related_name="key_performance",
+    )
+
+    key = models.CharField(max_length=1)
+    total_attempts = models.PositiveIntegerField(default=0)
+    correct_attempts = models.PositiveIntegerField(default=0)
+    errors = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        unique_together = ("session", "key")
+        ordering = ["key"]
+
+    def __str__(self):
+        return (
+            f"{self.key} - "
+            f"{self.correct_attempts}/{self.total_attempts} correct"
+        )

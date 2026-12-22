@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "apps.typing_sessions",
     "apps.curriculum",
     "games",
+    "apps.ai_insights",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

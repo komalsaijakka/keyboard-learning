@@ -23,4 +23,5 @@ urlpatterns = [
     path("api/v1/typing/", include("apps.typing_sessions.urls")),
     path("api/v1/curriculum/", include("apps.curriculum.urls")),
     path("api/v1/games/", include("games.urls")),
+    path("api/v1/ai/",include("apps.ai_insights.urls"),),
 ]

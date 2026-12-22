@@ -1,8 +1,48 @@
 from rest_framework import serializers
-from .models import TypingSession
+from .models import TypingSession, KeyPerformance
+
+
+class KeyPerformanceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = KeyPerformance
+        fields = [
+            "key",
+            "total_attempts",
+            "correct_attempts",
+            "errors",
+        ]
+
+    def validate_key(self, value):
+        if len(value) != 1 or not value.isalpha():
+            raise serializers.ValidationError(
+                "Key must be a single alphabetic character."
+            )
+        return value.upper()
+
+    def validate(self, data):
+        total = data.get("total_attempts", 0)
+        correct = data.get("correct_attempts", 0)
+        errors = data.get("errors", 0)
+
+        if correct > total:
+            raise serializers.ValidationError(
+                "Correct attempts cannot exceed total attempts."
+            )
+
+        if errors != total - correct:
+            raise serializers.ValidationError(
+                "Errors must equal total attempts minus correct attempts."
+            )
+
+        return data
 
 
 class TypingSessionSerializer(serializers.ModelSerializer):
+    key_performance = KeyPerformanceSerializer(
+        many=True,
+        required=False,
+    )
+
     class Meta:
         model = TypingSession
         fields = [
@@ -15,6 +55,7 @@ class TypingSessionSerializer(serializers.ModelSerializer):
             "correct_chars",
             "total_chars",
             "created_at",
+            "key_performance",
         ]
         read_only_fields = ["id", "created_at"]
 
@@ -54,5 +95,16 @@ class TypingSessionSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
+        key_data = validated_data.pop("key_performance", [])
+
         validated_data["user"] = self.context["request"].user
-        return super().create(validated_data)
+
+        session = TypingSession.objects.create(**validated_data)
+
+        for item in key_data:
+            KeyPerformance.objects.create(
+                session=session,
+                **item,
+            )
+
+        return session

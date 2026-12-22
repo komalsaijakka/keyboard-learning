@@ -12,6 +12,7 @@ import TimeAttack from "./features/games/TimeAttack";
 import GameHistory from "./features/games/GameHistory";
 import GameStats from "./features/games/GameStats";
 import GameLeaderboard from "./features/games/GameLeaderboard";
+import TypingPrediction from "./features/ai/TypingPrediction";
 import { User } from "lucide-react";
 import {
   getProfile,
