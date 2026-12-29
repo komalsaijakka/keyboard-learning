@@ -1,3 +1,4 @@
+
 from django.db.models import Sum
 
 from apps.typing_sessions.models import TypingSession, KeyPerformance
@@ -10,16 +11,20 @@ class TypingPerformanceReview:
         self.session = session
 
     def get_weak_keys(self):
+        # Analyze only the 10 most recent sessions.
+        recent_sessions = TypingSession.objects.filter(
+            user=self.user
+        ).order_by("-created_at")[:10]
+
         stats = (
             KeyPerformance.objects.filter(
-                session__user=self.user
+                session__in=recent_sessions
             )
             .values("key")
             .annotate(
                 attempts=Sum("total_attempts"),
                 errors=Sum("errors"),
             )
-            .order_by("-errors")
         )
 
         weak_keys = []
@@ -28,8 +33,6 @@ class TypingPerformanceReview:
             attempts = item["attempts"] or 0
             errors = item["errors"] or 0
 
-            # Require at least three attempts before
-            # identifying a key as a possible weakness.
             if attempts < 3 or errors == 0:
                 continue
 
@@ -41,6 +44,15 @@ class TypingPerformanceReview:
                 "errors": errors,
                 "error_rate": round(error_rate, 2),
             })
+
+        # Show the keys with the highest error rates first.
+        weak_keys.sort(
+            key=lambda item: (
+                item["error_rate"],
+                item["errors"],
+            ),
+            reverse=True,
+        )
 
         return weak_keys
 
@@ -75,19 +87,31 @@ class TypingPerformanceReview:
 
         if detailed:
             sessions = TypingSession.objects.filter(user=self.user)
-
             weak_keys = self.get_weak_keys()
+
+            recommendations = []
+
+            for item in weak_keys[:5]:
+                key = item["key"]
+
+                recommendations.append(
+                    f"Practice the {key} key. "
+                    f"You made {item['errors']} errors in "
+                    f"{item['attempts']} attempts "
+                    f"({item['error_rate']}% error rate) "
+                    f"across your 10 most recent sessions."
+                )
+
+            if not recommendations:
+                recommendations.append(
+                    "No consistent weak keys identified yet. "
+                    "Continue practicing to collect more typing data."
+                )
 
             result["detailed_analysis"] = {
                 "total_sessions": sessions.count(),
                 "weak_keys": weak_keys[:10],
-                "recommendations": [
-                    (
-                        f"Practice the {item['key']} key "
-                        f"with short, repeated exercises."
-                    )
-                    for item in weak_keys[:5]
-                ],
+                "recommendations": recommendations,
             }
 
         return result

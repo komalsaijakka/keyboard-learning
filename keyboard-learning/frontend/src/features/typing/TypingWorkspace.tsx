@@ -7,6 +7,19 @@ import {
   type TypingPerformanceReview,
 } from "../../services/auth";
 
+import englishWords from "./data/englishWords";
+
+function generateRandomWords(count: number): string {
+  const words: string[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const randomIndex = Math.floor(Math.random() * englishWords.length);
+    words.push(englishWords[randomIndex]);
+  }
+
+  return words.join(" ");
+}
+
 type KeyStat = {
   key: string;
   total_attempts: number;
@@ -45,16 +58,20 @@ function buildKeyPerformance(
   return Array.from(stats.values());
 }
 
-const PASSAGE = "Good typing is built through patience and steady practice. Keep your fingers relaxed, return to the home row, and let accuracy guide your rhythm. Small improvements made each day become lasting skills.";
+const WORD_COUNT = 5000;
+const WORDS_PER_LINE = 10;
+const VISIBLE_LINES = 3;
 const DURATIONS = [{label:"15 sec",seconds:15},{label:"30 sec",seconds:30},{label:"1 min",seconds:60},{label:"5 min",seconds:300},{label:"10 min",seconds:600}];
 const ROWS = ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
 
 export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
   const [duration,setDuration] = useState(60);
+  const [targetText, setTargetText] = useState(() => generateRandomWords(WORD_COUNT));
+  const targetRef = useRef(targetText);
   const [typed,setTyped] = useState("");
   const [running,setRunning] = useState(false);
   const [completed,setCompleted] = useState(false);
-  const [metrics,setMetrics] = useState(()=>calculateMetrics(PASSAGE,"",0,60));
+  const [metrics,setMetrics] = useState(()=>calculateMetrics(targetText,"",0,60));
   const [hintMode,setHintMode] = useState(true);
   const [showKeyboard,setShowKeyboard] = useState(true);
   const [lastKey,setLastKey] = useState("");
@@ -74,9 +91,45 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
   const eventsRef = useRef<KeystrokeRecord[]>([]);
   const runningRef = useRef(false);
   const rows = useMemo(()=>ROWS.map(r=>r.split("")),[]);
-  const next = PASSAGE[typed.length] ?? "";
+  const next = targetText[typed.length] ?? "";
+
+  const words = targetText.split(" ");
+
+  const currentWordIndex = typed.split(" ").length - 1;
+
+  const firstVisibleWord =
+    Math.floor(currentWordIndex / WORDS_PER_LINE) * WORDS_PER_LINE;
+
+  const visibleWords = words.slice(
+    firstVisibleWord,
+    firstVisibleWord + WORDS_PER_LINE * VISIBLE_LINES
+  );
+
+  const visibleLines = Array.from(
+  { length: VISIBLE_LINES },
+  (_, lineIndex) => {
+    const startWord = firstVisibleWord + lineIndex * WORDS_PER_LINE;
+
+    const lineWords = words.slice(
+      startWord,
+      startWord + WORDS_PER_LINE
+    );
+
+    const startIndex =
+      words.slice(0, startWord).join(" ").length +
+      (startWord > 0 ? 1 : 0);
+
+    return {
+      text: lineWords.join(" "),
+      startIndex,
+    };
+    }
+  );
 
   const reset = useCallback((d = duration) => {
+    const newTarget = generateRandomWords(WORD_COUNT);
+    targetRef.current = newTarget;
+    setTargetText(newTarget);
     typedRef.current = "";
     eventsRef.current = [];
     startRef.current = null;
@@ -100,7 +153,7 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
     setReviewError("");
     setDetailedReview(false);
 
-    setMetrics(calculateMetrics(PASSAGE, "", 0, d));
+    setMetrics(calculateMetrics(targetText, "", 0, d));
   }, [duration]);
 
   const finish = useCallback(() => {
@@ -112,7 +165,7 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
     );
 
     const final = calculateMetrics(
-      PASSAGE,
+      targetRef.current,
       typedRef.current,
       elapsed,
       duration
@@ -183,8 +236,8 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
     const id=window.setInterval(()=>{
       if(startRef.current===null) return;
       const elapsed=Date.now()-startRef.current;
-      setMetrics(calculateMetrics(PASSAGE,typedRef.current,elapsed,duration));
-      if(elapsed>=duration*1000 || typedRef.current.length>=PASSAGE.length) finish();
+      setMetrics(calculateMetrics(targetRef.current, typedRef.current, elapsed, duration));
+      if (elapsed >= duration * 1000 || typedRef.current.length >= targetRef.current.length) finish();
     },120);
     return ()=>window.clearInterval(id);
   },[running,duration,finish]);
@@ -198,8 +251,10 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
     }
     if(e.key.length!==1)return;
     e.preventDefault();
-    if(!runningRef.current||typedRef.current.length>=PASSAGE.length)return;
-    const now=Date.now(), expected=PASSAGE[typedRef.current.length];
+      if (!runningRef.current || typedRef.current.length >= targetRef.current.length) return;
+
+      const now = Date.now();
+      const expected = targetRef.current[typedRef.current.length];
     eventsRef.current.push({key:e.key,expected,correct:e.key===expected,timestamp:now,latencyMs:lastKeyRef.current===null?null:now-lastKeyRef.current});
     lastKeyRef.current=now;
     const value=typedRef.current+e.key; typedRef.current=value; setTyped(value); setLastKey(e.key.toUpperCase());
@@ -222,17 +277,41 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
       <Metric icon={<CheckCircle2 size={17}/>} label="CORRECT" value={metrics.correctCharacters.toString()} unit="CHARS"/>
     </div>
     <section className="typing-card">
-      <div className="typing-card-top"><div><span className="typing-card-label">YOUR PASSAGE</span><span className="typing-card-sub"> · GENERAL ENGLISH</span></div><span className={`typing-status ${running?"live":completed?"done":""}`}>{running?"● LIVE SESSION":completed?"SESSION COMPLETE":"READY WHEN YOU ARE"}</span></div>
-      <button className="passage-focus" onClick={()=>inputRef.current?.focus()} aria-label="Focus typing input"><span className="passage-text" aria-hidden="true">{PASSAGE.split("").map((ch,i)=><span key={i} className={i<typed.length?(typed[i]===ch?"char-correct":"char-error"):i===typed.length?"char-next":"char-pending"}>{ch}</span>)}</span></button>
+      <div className="typing-card-top"><div><span className="typing-card-label">RANDOM WORDS</span><span className="typing-card-sub"> · GENERAL ENGLISH</span></div><span className={`typing-status ${running?"live":completed?"done":""}`}>{running?"● LIVE SESSION":completed?"SESSION COMPLETE":"READY WHEN YOU ARE"}</span></div>
+      <button className="passage-focus" onClick={()=>inputRef.current?.focus()} aria-label="Focus typing input"><span className="passage-text" aria-hidden="true">{visibleLines.map((line, lineIndex) => (
+  <div className="typing-word-line" key={lineIndex}>
+    {line.text.split("").map((ch, i) => {
+      const globalIndex = line.startIndex + i;
+
+      return (
+        <span
+          key={globalIndex}
+          className={
+            globalIndex < typed.length
+              ? typed[globalIndex] === ch
+                ? "char-correct"
+                : "char-error"
+              : globalIndex === typed.length
+                ? "char-next"
+                : "char-pending"
+          }
+        >
+          {ch}
+        </span>
+      );
+    })}
+  </div>
+))}
+</span></button>
       <textarea ref={inputRef} className="typing-capture" aria-label="Typing input. Type the passage shown above." value="" onChange={()=>undefined} onKeyDown={onKeyDown} onPaste={onPaste} spellCheck={false} autoCapitalize="off" autoCorrect="off"/>
-      <div className="typing-card-bottom"><span>{typed.length} / {PASSAGE.length} characters entered</span><span>{hintMode?`Next key: ${next===" "?"SPACE":next||"—"} · ${getFinger(next).replace("-"," ")}`:"Hints hidden"}</span></div>
+      <div className="typing-card-bottom"><span>{typed.length} / {targetText.length} characters entered</span><span>{hintMode?`Next key: ${next===" "?"SPACE":next||"—"} · ${getFinger(next).replace("-"," ")}`:"Hints hidden"}</span></div>
     </section>
     {showKeyboard&&<section className="virtual-keyboard-card">
       <div className="keyboard-heading"><div><Keyboard size={17}/><strong>ON-SCREEN KEYBOARD</strong></div><span>QWERTY · FINGER GUIDE</span></div>
       <div className="virtual-keys">{rows.map((row,ri)=><div className={`virtual-key-row row-${ri}`} key={ri}>{row.map(key=><div key={key} className={`virtual-key ${getFinger(key)} ${hintMode&&key===next.toUpperCase()?"key-next":""} ${lastKey===key?"key-pressed":""}`}>{key}</div>)}</div>)}<div className="virtual-key-row space-row"><div className={`virtual-key space-key ${next===" "&&hintMode?"key-next":""}`}>SPACE</div></div></div>
       <div className="finger-legend">{["left-pinky","left-ring","left-middle","left-index","right-index","right-middle","right-ring","right-pinky"].map((f,i)=><span key={f}><i className={f}/>{["Left pinky","Left ring","Left middle","Left index","Right index","Right middle","Right ring","Right pinky"][i]}</span>)}</div>
     </section>}
-    {!running&&!completed&&<div className="typing-start-row"><div><strong>Ready to begin?</strong><span>Click start, then type the highlighted passage.</span></div><button className="typing-start" onClick={begin}><Zap size={16}/> Start practice</button></div>}
+    {!running&&!completed&&<div className="typing-start-row"><div><strong>Ready to begin?</strong><span>Click start, then type the randomly generated words.</span></div><button className="typing-start" onClick={begin}><Zap size={16}/> Start practice</button></div>}
     {running&&<div className="typing-start-row"><div><strong>You're doing great. Keep going.</strong><span>Stay relaxed and prioritize accuracy.</span></div><button className="typing-reset" onClick={()=>reset()}><RotateCcw size={15}/> Restart</button></div>}
     {completed&&report&&<section className="typing-report"><div className="report-title"><div><span className="typing-eyebrow"><span/> SESSION REPORT</span><h2>Practice complete.</h2></div><CheckCircle2 size={24}/></div><div className="report-grid">
       <Metric icon={<Zap size={17}/>} label="NET WPM" value={report.netWpm.toFixed(1)} unit=""/><Metric icon={<Target size={17}/>} label="ACCURACY" value={`${report.accuracy.toFixed(1)}%`} unit=""/><Metric icon={<CheckCircle2 size={17}/>} label="CORRECT" value={report.correctCharacters.toString()} unit=""/><Metric icon={<Clock3 size={17}/>} label="ERRORS" value={report.errors.toString()} unit=""/>

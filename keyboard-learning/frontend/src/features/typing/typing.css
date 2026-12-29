@@ -23,3 +23,30 @@
 .typing-report{padding:20px}.report-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.report-title h2{font:800 22px Manrope;margin:7px 0 0}.report-note{font-size:10px;line-height:1.6;color:var(--muted);margin:0 0 15px}.typing-accessibility{font-size:9px;color:var(--muted);text-align:center;margin-top:15px}
 @media(max-width:900px){.typing-page{padding:28px 24px}.typing-toolbar{align-items:flex-start;flex-direction:column}}
 @media(max-width:620px){.typing-page{padding:22px 14px}.typing-page-head{align-items:flex-start;gap:10px}.typing-back{font-size:0;padding:9px}.typing-metrics,.report-grid{grid-template-columns:repeat(2,1fr)}.typing-card{padding:15px}.typing-card-bottom{font-size:8px}.virtual-key{height:30px;font-size:9px}.virtual-key-row{gap:3px}.finger-legend{gap:8px}.typing-start-row{align-items:flex-start;flex-direction:column}.typing-start{width:100%}.duration-picker{width:100%;justify-content:space-between}.duration-picker button{padding:8px 7px;font-size:9px}}
+
+/* Three-line Monkeytype-style practice display */
+.passage-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  font: 500 clamp(17px, 2vw, 22px)/1.8 Manrope;
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.typing-word-line {
+  min-height: 1.8em;
+  white-space: pre;
+  overflow: hidden;
+}
+
+/* Separate AI review and practice-again buttons */
+.typing-report > .typing-start {
+  display: flex;
+  width: fit-content;
+  min-width: 190px;
+  margin-top: 14px;
+  margin-bottom: 10px;
+  justify-content: center;
+}
