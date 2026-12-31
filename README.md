@@ -534,12 +534,6 @@ Do not include secrets, local databases, virtual environments, or `node_modules`
 
 ---
 
-## License
-
-No license has been specified yet. Unless a license is added to the repository, the project should not be assumed to be open source or freely reusable. Add a `LICENSE` file if you intend to grant others reuse, modification, or distribution rights.
-
----
-
 ## Acknowledgement
 
 Keypath was developed as a full-stack keyboard learning and typing practice project, combining structured lessons, typing exercises, games, progress tracking, and performance insights in one application.
