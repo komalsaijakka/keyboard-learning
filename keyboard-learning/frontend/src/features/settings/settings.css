@@ -1,8 +1,10 @@
+/* Keypath settings — matte-black theme */
+
 .settings-page {
   width: 100%;
   max-width: 1000px;
   padding: 28px;
-  color: var(--text-primary, #f5f5f5);
+  color: var(--text-primary, #F1F3F5);
 }
 
 .settings-header {
@@ -17,20 +19,29 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #8b80ff;
+  color: #B5E48C;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 1.4px;
+  text-transform: uppercase;
 }
 
 .settings-header h1 {
   margin: 12px 0 6px;
+  color: #F1F3F5;
   font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.7px;
 }
 
 .settings-header p,
 .settings-section-heading p {
-  color: #999;
+  color: #9299A1;
+}
+
+.settings-header p {
+  margin: 0;
+  line-height: 1.6;
 }
 
 .settings-back {
@@ -38,19 +49,33 @@
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  border: 1px solid #343447;
+  border: 1px solid #30353B;
   border-radius: 10px;
-  background: transparent;
-  color: inherit;
+  background: #1B1E22;
+  color: #D9DEE3;
   cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.settings-back:hover {
+  border-color: #59634F;
+  background: #242A2F;
+  color: #B5E48C;
+}
+
+.settings-back:focus-visible,
+.settings-save:focus-visible {
+  outline: 2px solid #B5E48C;
+  outline-offset: 3px;
 }
 
 .settings-section {
   padding: 24px;
   margin-bottom: 18px;
-  border: 1px solid #343447;
+  border: 1px solid #30353B;
   border-radius: 15px;
-  background: #191927;
+  background: #1B1E22;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 .settings-section-heading {
@@ -58,18 +83,20 @@
   align-items: center;
   gap: 13px;
   margin-bottom: 22px;
-  color: #a99fff;
+  color: #B5E48C;
 }
 
 .settings-section-heading h2 {
   margin: 0 0 5px;
-  color: #f5f5f5;
+  color: #F1F3F5;
   font-size: 18px;
+  font-weight: 700;
 }
 
 .settings-section-heading p {
   margin: 0;
   font-size: 13px;
+  line-height: 1.55;
 }
 
 .settings-section label {
@@ -77,7 +104,7 @@
   flex-direction: column;
   gap: 8px;
   margin-bottom: 18px;
-  color: #ccc;
+  color: #C8CDD2;
   font-size: 13px;
   font-weight: 600;
 }
@@ -88,23 +115,44 @@
 
 .settings-section input,
 .settings-section select {
+  box-sizing: border-box;
   width: 100%;
+  min-height: 44px;
   padding: 12px 14px;
-  border: 1px solid #39394e;
+  border: 1px solid #383F45;
   border-radius: 9px;
-  background: #11111d;
-  color: #f5f5f5;
+  background: #171A1D;
+  color: #F1F3F5;
+  font: inherit;
   outline: none;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.settings-section input::placeholder {
+  color: #737B83;
+}
+
+.settings-section select {
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.settings-section input:hover,
+.settings-section select:hover {
+  border-color: #59634F;
 }
 
 .settings-section input:focus,
 .settings-section select:focus {
-  border-color: #8176ff;
+  border-color: #B5E48C;
+  background: #1B1F20;
+  box-shadow: 0 0 0 3px rgb(181 228 140 / 12%);
 }
 
 .settings-section input:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  background: #141719;
 }
 
 .settings-save {
@@ -113,33 +161,42 @@
   justify-content: center;
   gap: 9px;
   padding: 13px 22px;
-  border: none;
+  border: 1px solid #B5E48C;
   border-radius: 10px;
-  background: #635bff;
-  color: white;
-  font-weight: 700;
+  background: #B5E48C;
+  color: #151A12;
+  font-weight: 750;
   cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .settings-save:hover {
-  background: #5148e5;
+  border-color: #C8F0A5;
+  background: #C8F0A5;
+  box-shadow: 0 5px 18px rgb(181 228 140 / 15%);
+}
+
+.settings-save:active {
+  transform: translateY(1px);
 }
 
 .settings-save:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
 }
 
 .settings-success {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #45c98b;
+  color: #9BD49A;
   margin-bottom: 15px;
 }
 
 .settings-error {
-  color: #ff7777;
+  color: #E58B83;
   margin-bottom: 15px;
 }
 
@@ -151,5 +208,30 @@
   .settings-header {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .settings-header h1 {
+    font-size: 28px;
+  }
+
+  .settings-section {
+    padding: 19px;
+  }
+
+  .settings-back {
+    min-height: 40px;
+  }
+
+  .settings-save {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-back,
+  .settings-section input,
+  .settings-section select,
+  .settings-save {
+    transition: none;
   }
 }

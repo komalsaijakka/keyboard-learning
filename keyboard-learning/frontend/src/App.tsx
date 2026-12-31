@@ -50,9 +50,7 @@ type TypingSummary = {
 const nav = [
   {label:"Overview",icon:LayoutDashboard,group:"Workspace"},{label:"Learn",icon:BookOpen,group:"Workspace"},
   {label:"Practice",icon:Keyboard,group:"Workspace"},{label:"Games",icon:Gamepad2,group:"Workspace"},
-  {label:"AI Coach",icon:BrainCircuit,group:"Insights"},{label:"Analytics",icon:ChartNoAxesCombined,group:"Insights"},
-  {label:"Leaderboards",icon:Trophy,group:"Insights"},
-  {label:"Achievements",icon:Award,group:"Insights"}
+  {label:"Achievements",icon:Award,group:"Workspace"}
 ];
 export default function App(){
  const [active,setActive]=useState("Overview"),[dark,setDark]=useState(false),[profile,setProfile]=useState<UserProfile|null>(null),[checking,setChecking]=useState(true);
@@ -120,7 +118,7 @@ export default function App(){
  return <div className={dark?"app dark":"app"}>
   <aside className="sidebar"><div className="brand"><div className="brand-mark"><Keyboard size={21}/></div><div><strong>keypath</strong><span>THE ART OF TYPING</span></div></div>
    <div className="workspace-label">YOUR WORKSPACE</div>
-   {["Workspace","Insights"].map(group=><div className="nav-group" key={group}><div className="nav-heading">{group}</div>{nav.filter(n=>n.group===group).map(item=>{const Icon=item.icon;return <button key={item.label} onClick={()=>setActive(item.label)} className={`nav-item ${active===item.label?"selected":""}`}><Icon size={18}/><span>{item.label}</span>{active===item.label&&<span className="active-dot"/>}</button>;})}</div>)}
+   {["Workspace"].map(group=><div className="nav-group" key={group}><div className="nav-heading">{group}</div>{nav.filter(n=>n.group===group).map(item=>{const Icon=item.icon;return <button key={item.label} onClick={()=>setActive(item.label)} className={`nav-item ${active===item.label?"selected":""}`}><Icon size={18}/><span>{item.label}</span>{active===item.label&&<span className="active-dot"/>}</button>;})}</div>)}
    <div className="sidebar-bottom"><button
   className={`nav-item ${active === "Profile" ? "selected" : ""}`}
   onClick={() => setActive("Profile")}

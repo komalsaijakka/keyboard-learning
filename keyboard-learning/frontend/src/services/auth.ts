@@ -261,6 +261,13 @@ export interface TypingPerformanceReview {
       errors: number;
       error_rate: number;
     }[];
+    key_improvement: {
+      key: string;
+      previous_error_rate: number;
+      recent_error_rate: number;
+      change: number;
+      status: "improving" | "worsening" | "stable";
+    }[];
     recommendations: string[];
   };
 }

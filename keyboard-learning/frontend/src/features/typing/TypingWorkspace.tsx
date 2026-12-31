@@ -402,6 +402,41 @@ export default function TypingWorkspace({onBack}:{onBack?:()=>void}) {
       </ul>
     )}
 
+    <h4>Key Improvement Tracking</h4>
+
+{aiReview.detailed_analysis.key_improvement.length === 0 ? (
+  <p>
+    Complete at least 6 practice sessions with enough
+    attempts per key to see your improvement trends.
+  </p>
+) : (
+  <div className="key-improvement-list">
+    {aiReview.detailed_analysis.key_improvement.map((item) => (
+      <div className="key-improvement-item" key={item.key}>
+        <strong>{item.key}</strong>
+
+        <span>
+          Previous: {item.previous_error_rate}%
+        </span>
+
+        <span>
+          Recent: {item.recent_error_rate}%
+        </span>
+
+        <span
+          className={`improvement-status ${item.status}`}
+        >
+          {item.status === "improving"
+            ? "↓ Improving"
+            : item.status === "worsening"
+              ? "↑ Needs practice"
+              : "→ Stable"}
+        </span>
+      </div>
+    ))}
+  </div>
+)}
+
     <h4>Personalized recommendations</h4>
 
     <ul>
